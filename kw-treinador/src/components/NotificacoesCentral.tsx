@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Bell, BellOff, CheckCheck, Trash2, ChevronRight,
-  Dumbbell, Footprints, MessageCircle, AlertTriangle, Clock3, Send, Check, UserCheck, Star, Clock, Sparkles,
+  Dumbbell, Footprints, MessageCircle, AlertTriangle, Clock3, Send, Check, UserCheck, Star, Clock, Sparkles, Play,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 
 type TipoNotificacao =
   | 'treino_finalizado'
+  | 'treino_iniciado'
   | 'corrida_finalizada'
   | 'treino_vencido'
   | 'feedback_recebido'
@@ -42,6 +43,7 @@ interface Notificacao {
 
 const ICONE_POR_TIPO: Record<TipoNotificacao, { icon: typeof Dumbbell; cor: string; bg: string }> = {
   treino_finalizado: { icon: Dumbbell, cor: 'text-gold', bg: 'bg-gold/15' },
+  treino_iniciado: { icon: Play, cor: 'text-emerald-400', bg: 'bg-emerald-400/15' },
   corrida_finalizada: { icon: Footprints, cor: 'text-sky-400', bg: 'bg-sky-400/15' },
   treino_vencido: { icon: AlertTriangle, cor: 'text-red-400', bg: 'bg-red-400/15' },
   feedback_recebido: { icon: MessageCircle, cor: 'text-emerald-400', bg: 'bg-emerald-400/15' },
@@ -185,8 +187,23 @@ export function NotificacoesCentral({ voltarPara, gerarAlertasDeVencimento }: Pr
 
   async function excluirTodas() {
     if (!user || notificacoes.length === 0) return
+    const anteriores = notificacoes
     setNotificacoes([])
-    await supabase.from('notificacoes').delete().eq('user_id', user.id)
+    const { error } = await supabase.from('notificacoes').delete().eq('user_id', user.id)
+    if (error) {
+      console.error('Erro ao excluir notificações:', error.message)
+      setNotificacoes(anteriores) // reverte se a exclusão falhou de verdade no banco
+    }
+  }
+
+  async function excluirNotificacao(id: string) {
+    const anteriores = notificacoes
+    setNotificacoes((prev) => prev.filter((n) => n.id !== id))
+    const { error } = await supabase.from('notificacoes').delete().eq('id', id)
+    if (error) {
+      console.error('Erro ao excluir notificação:', error.message)
+      setNotificacoes(anteriores) // reverte se a exclusão falhou de verdade no banco
+    }
   }
 
   async function marcarUmaLida(id: string) {
@@ -327,11 +344,20 @@ export function NotificacoesCentral({ voltarPara, gerarAlertasDeVencimento }: Pr
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-semibold leading-snug">{n.titulo}</p>
-                    <ChevronRight
-                      className={`mt-0.5 h-4 w-4 flex-shrink-0 text-white/20 transition-transform ${
-                        n.tipo === 'feedback_recebido' && respondendo ? 'rotate-90' : ''
-                      }`}
-                    />
+                    <div className="flex flex-shrink-0 items-center gap-1">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); excluirNotificacao(n.id) }}
+                        className="rounded-lg p-1 text-white/25 hover:text-red-400"
+                        aria-label="Excluir notificação"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                      <ChevronRight
+                        className={`h-4 w-4 text-white/20 transition-transform ${
+                          n.tipo === 'feedback_recebido' && respondendo ? 'rotate-90' : ''
+                        }`}
+                      />
+                    </div>
                   </div>
                   {n.mensagem && (
                     <p className="mt-0.5 text-xs leading-snug text-white/50">{n.mensagem}</p>

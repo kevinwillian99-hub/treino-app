@@ -78,7 +78,7 @@ const SECOES = [
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
 const GRUPOS_RESISTIDOS = [
-  'Peito', 'Dorsal', 'Ombro', 'Bíceps', 'Tríceps',
+  'Peito', 'Dorsal', 'Deltoides', 'Bíceps', 'Tríceps',
   'Quadríceps', 'Isquiotibiais', 'Glúteo', 'Panturrilha', 'Abdômen',
 ]
 
@@ -112,6 +112,9 @@ function reconstruirItensComGrupos(
           observacoes: ex.observacoes ?? '',
         },
       ]
+      // O "descanso após a sequência" mora na linha do ÚLTIMO exercício do grupo —
+      // traz esse valor de volta pro item principal, que é o campo que a tela edita.
+      if (ex.descanso) principal.descanso = ex.descanso
       continue
     }
     const item: ItemTreino = {
@@ -526,7 +529,10 @@ export function NovoTreino() {
     const linhas: Record<string, string | number | null>[] = []
     let ordem = 0
     for (const it of lista) {
-      const grupoId = it.parceirosGrupo && it.parceirosGrupo.length > 0 ? crypto.randomUUID() : null
+      const temGrupo = Boolean(it.parceirosGrupo && it.parceirosGrupo.length > 0)
+      const grupoId = temGrupo ? crypto.randomUUID() : null
+      // O descanso "após a sequência completa" vale pro ÚLTIMO exercício executado
+      // no Bi-Set/Tri-Set, não pro primeiro — é ele que antecede o próximo descanso de verdade.
       linhas.push({
         [fkCampo]: fkValor,
         exercicio_id: it.exercicio.id,
@@ -536,7 +542,7 @@ export function NovoTreino() {
         carga: it.carga,
         rir: it.rir || null,
         tecnicas_avancadas: it.tecnicasAvancadas || null,
-        descanso: it.descanso,
+        descanso: temGrupo ? '' : it.descanso,
         tempo_execucao: it.tempoExecucao || null,
         metodo: it.metodo || null,
         tempo_total: it.tempoTotal || null,
@@ -545,7 +551,8 @@ export function NovoTreino() {
         grupo_id: grupoId,
       })
       if (it.parceirosGrupo) {
-        for (const p of it.parceirosGrupo) {
+        it.parceirosGrupo.forEach((p, i) => {
+          const ehUltimoDaSequencia = i === it.parceirosGrupo!.length - 1
           linhas.push({
             [fkCampo]: fkValor,
             exercicio_id: p.exercicio.id,
@@ -555,7 +562,7 @@ export function NovoTreino() {
             carga: p.carga,
             rir: p.rir || null,
             tecnicas_avancadas: it.tecnicasAvancadas || null,
-            descanso: '',
+            descanso: ehUltimoDaSequencia ? it.descanso : '',
             tempo_execucao: null,
             metodo: null,
             tempo_total: null,
@@ -563,7 +570,7 @@ export function NovoTreino() {
             observacoes: p.observacoes || null,
             grupo_id: grupoId,
           })
-        }
+        })
       }
     }
     return linhas

@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
       ? Math.floor((Date.now() - new Date(aluno.nascimento).getTime()) / (365.25 * 24 * 3600 * 1000))
       : null
 
-    const CATEGORIAS_RESISTIDOS = new Set(['Abdômen', 'Bíceps', 'Dorsal', 'Glúteo', 'Isquiotibiais', 'Ombro', 'Panturrilha', 'Peito', 'Quadríceps', 'Tríceps'])
+    const CATEGORIAS_RESISTIDOS = new Set(['Abdômen', 'Bíceps', 'Dorsal', 'Glúteo', 'Isquiotibiais', 'Deltoides', 'Panturrilha', 'Peito', 'Quadríceps', 'Tríceps'])
     function tipoDaCategoria(categoria: string): string {
       if (CATEGORIAS_RESISTIDOS.has(categoria)) return 'Resistidos'
       if (categoria === 'Core' || categoria === 'Respiratório') return 'Respiratório/Core'

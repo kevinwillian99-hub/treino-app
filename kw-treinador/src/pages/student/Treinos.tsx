@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { tipoDaCategoria } from '@/lib/categorias'
+import { calcularTreinosDesbloqueados } from '@/lib/periodizacao'
 import type { TreinoExercicio } from '@/types/treino'
 
 interface TreinoAtual {
@@ -44,6 +45,7 @@ export function StudentTreinos() {
   const [alunoId, setAlunoId] = useState<string | null>(null)
   const [planoAtual, setPlanoAtual] = useState<{ id: string; nome: string } | null>(null)
   const [todosTreinos, setTodosTreinos] = useState<{ id: string; nome: string; totalExercicios: number; dias_semana: string | null }[]>([])
+  const [treinosDesbloqueados, setTreinosDesbloqueados] = useState<Set<string>>(new Set())
   const [treinoSelecionadoId, setTreinoSelecionadoId] = useState<string | null>(searchParams.get('treino'))
   const [treino, setTreino] = useState<TreinoAtual | null>(null)
   const [exercicios, setExercicios] = useState<TreinoExercicio[]>([])
@@ -206,6 +208,12 @@ export function StudentTreinos() {
             contagens.set(item.treino_id, (contagens.get(item.treino_id) ?? 0) + 1)
           }
           setTodosTreinos(lista.map((t) => ({ ...t, totalExercicios: contagens.get(t.id) ?? 0 })))
+
+          const { data: sessoesConcluidas } = await supabase
+            .from('sessoes_treino')
+            .select('treino_id')
+            .eq('aluno_id', aluno.id)
+          setTreinosDesbloqueados(calcularTreinosDesbloqueados(lista, sessoesConcluidas ?? []))
         } else {
           setTodosTreinos([])
         }
@@ -280,6 +288,15 @@ export function StudentTreinos() {
     setInicioSessao(Date.now())
     if (alunoId) {
       supabase.from('alunos').update({ sessao_iniciada_em: new Date().toISOString() }).eq('id', alunoId)
+    }
+    if (treino) {
+      supabase.from('notificacoes').insert({
+        user_id: treino.trainer_id,
+        titulo: 'Treino Iniciado',
+        mensagem: `${user?.name ?? 'Seu aluno'} começou a treinar agora: ${treino.nome}.`,
+        tipo: 'treino_iniciado',
+        dados: { aluno_id: alunoId, aluno_nome: user?.name ?? 'Aluno' },
+      })
     }
   }
 
@@ -362,6 +379,22 @@ export function StudentTreinos() {
       },
     })
 
+    // Se o aluno deixou um comentário, isso também conta como feedback —
+    // gera uma notificação própria, que já vem com opção de resposta rápida
+    if (comentarioTreino.trim()) {
+      await supabase.from('notificacoes').insert({
+        user_id: treino.trainer_id,
+        titulo: 'Feedback Recebido',
+        mensagem: `${user.name ?? 'Seu aluno'} deixou um comentário no Treino ${treino.nome}.`,
+        tipo: 'feedback_recebido',
+        dados: {
+          texto: comentarioTreino.trim(),
+          aluno_id: alunoId,
+          aluno_nome: user.name ?? 'Aluno',
+        },
+      })
+    }
+
     if (storageKey) {
       try { localStorage.removeItem(storageKey) } catch { /* ok */ }
     }
@@ -416,21 +449,54 @@ export function StudentTreinos() {
         <div className="space-y-3">
           {todosTreinos.map((t) => {
             const dia = primeiroDiaAbrev(t.dias_semana)
+            const liberado = treinosDesbloqueados.has(t.id)
             return (
               <button
                 key={t.id}
-                onClick={() => setTreinoSelecionadoId(t.id)}
-                className="w-full rounded-2xl border border-graphite-200 bg-graphite-400 px-4 py-4 text-left"
+                onClick={() => liberado && setTreinoSelecionadoId(t.id)}
+                disabled={!liberado}
+                className={`w-full rounded-2xl border px-4 py-4 text-left transition-colors ${
+                  liberado
+                    ? 'border-graphite-200 bg-graphite-400'
+                    : 'border-graphite-200 bg-graphite-400 opacity-50'
+                }`}
               >
-                {dia && (
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-gold">{dia}</span>
-                )}
-                <p className={`${dia ? 'mt-1' : ''} truncate text-base font-bold`}>{t.nome}</p>
-                <p className="mt-2 text-xs text-white/40">{t.totalExercicios} exercícios</p>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    {dia && (
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-gold">{dia}</span>
+                    )}
+                    <p className={`${dia ? 'mt-1' : ''} truncate text-base font-bold`}>{t.nome}</p>
+                    <p className="mt-2 text-xs text-white/40">
+                      {liberado ? `${t.totalExercicios} exercícios` : 'Bloqueado — conclua o anterior primeiro'}
+                    </p>
+                  </div>
+                  {!liberado && <Lock className="h-4 w-4 flex-shrink-0 text-white/30" />}
+                </div>
               </button>
             )
           })}
         </div>
+      </div>
+    )
+  }
+
+  // Segurança extra: se alguém navegar direto pra um treino ainda bloqueado
+  // (ex: link salvo antigo), barra a execução mesmo sem passar pela lista.
+  if (treinoSelecionadoId && todosTreinos.length > 0 && !treinosDesbloqueados.has(treinoSelecionadoId) && !loadingTreino) {
+    return (
+      <div className="space-y-4 pb-16 text-center">
+        <Lock className="mx-auto h-8 w-8 text-white/20" />
+        <h1 className="text-lg font-bold">Treino ainda bloqueado</h1>
+        <p className="mx-auto max-w-xs text-sm text-white/40">
+          Conclua o treino anterior da sua periodização para liberar este.
+        </p>
+        <button
+          onClick={() => setTreinoSelecionadoId(null)}
+          className="text-sm font-semibold text-gold"
+        >
+          Ver todos os treinos
+        </button>
       </div>
     )
   }

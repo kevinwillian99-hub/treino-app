@@ -23,6 +23,11 @@ import { Avaliacoes } from '@/pages/trainer/Avaliacoes'
 import { Agenda } from '@/pages/trainer/Agenda'
 import { Mensagens } from '@/pages/trainer/Mensagens'
 import { Relatorios } from '@/pages/trainer/Relatorios'
+import { RelatorioFinanceiro } from '@/pages/trainer/RelatorioFinanceiro'
+import { RelatorioAlunos } from '@/pages/trainer/RelatorioAlunos'
+import { RelatorioTreinos } from '@/pages/trainer/RelatorioTreinos'
+import { RelatorioCorrida } from '@/pages/trainer/RelatorioCorrida'
+import { RelatorioAvaliacoes } from '@/pages/trainer/RelatorioAvaliacoes'
 import { MeuPerfil } from '@/pages/trainer/MeuPerfil'
 import { StudentDashboard } from '@/pages/student/Dashboard'
 import { StudentTreinos } from '@/pages/student/Treinos'
@@ -81,6 +86,11 @@ export default function App() {
         <Route path="financeiro" element={<Financeiro />} />
         <Route path="mensagens" element={<Mensagens />} />
         <Route path="relatorios" element={<Relatorios />} />
+        <Route path="relatorios/financeiro" element={<RelatorioFinanceiro />} />
+        <Route path="relatorios/alunos" element={<RelatorioAlunos />} />
+        <Route path="relatorios/treinos" element={<RelatorioTreinos />} />
+        <Route path="relatorios/corrida" element={<RelatorioCorrida />} />
+        <Route path="relatorios/avaliacoes" element={<RelatorioAvaliacoes />} />
         <Route path="biblioteca" element={<Biblioteca />} />
         <Route path="biblioteca-treinos" element={<BibliotecaTreinos />} />
         <Route path="biblioteca-treinos/novo" element={<NovoTreino />} />

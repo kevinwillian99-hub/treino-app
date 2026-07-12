@@ -7,6 +7,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { AguaBotaoCompacto } from '@/components/student/AguaBotaoCompacto'
+import { calcularTreinosDesbloqueados } from '@/lib/periodizacao'
 
 const DIAS_ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
@@ -99,11 +100,7 @@ export function StudentDashboard() {
     // Sequência da periodização: ordem alfabética (Treino A, B, C, D...) — cada
     // treino só libera quando TODOS os anteriores na sequência já tiverem pelo
     // menos uma sessão concluída.
-    const treinosComSessao = new Set((sessoesConcluidas ?? []).map((s) => s.treino_id))
-    const ordemAlfabetica = [...lista].sort((a, b) => a.nome.localeCompare(b.nome))
-    let primeiroBloqueadoIdx = ordemAlfabetica.findIndex((t) => !treinosComSessao.has(t.id))
-    if (primeiroBloqueadoIdx === -1) primeiroBloqueadoIdx = ordemAlfabetica.length
-    const treinosLiberados = new Set(ordemAlfabetica.slice(0, primeiroBloqueadoIdx + 1).map((t) => t.id))
+    const treinosLiberados = calcularTreinosDesbloqueados(lista, sessoesConcluidas ?? [])
     setTreinosDesbloqueados(treinosLiberados)
 
     // Treino de hoje: cujo dias_semana inclui o dia atual — sem cair pro primeiro
