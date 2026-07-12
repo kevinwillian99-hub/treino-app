@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-graphite-200;
+  }
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-graphite-500 text-white font-sans antialiased;
+  }
+  ::selection {
+    @apply bg-gold/30 text-white;
+  }
+  /* Visible keyboard focus, never removed */
+  :focus-visible {
+    outline: 2px solid #febc03;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Ícone do calendário nativo (input type="date") mais compacto — evita que
+     ele force largura extra quando o campo divide espaço em uma grade 50/50. */
+  input[type='date']::-webkit-calendar-picker-indicator {
+    margin-left: 4px;
+    padding: 0;
+    filter: invert(1) brightness(1.6);
+    width: 16px;
+    height: 16px;
+  }
+  input[type='date'] {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+  }
+
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: rgba(254, 188, 3, 0.25);
+    border-radius: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(254, 188, 3, 0.4);
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(254, 188, 3, 0.25) transparent;
+  }
+  .scrollbar-none {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE / Edge legado */
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none; /* Chrome, Edge, Safari */
+    width: 0;
+    height: 0;
+  }
+}
